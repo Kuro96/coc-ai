@@ -1,6 +1,11 @@
 " Highlighting code blocks in .aichat files
 " Inspired and based on https://github.com/preservim/vim-markdown
 
+if has('conceal')
+  setlocal conceallevel=2 concealcursor=nc
+  let b:undo_ftplugin = 'setlocal conceallevel< concealcursor<'
+endif
+
 if exists('g:vim_markdown_fenced_languages')
   let s:filetype_dict = {}
   for s:filetype in g:vim_markdown_fenced_languages
@@ -26,7 +31,7 @@ function! s:MarkdownHighlightSources(force)
   " Look for code blocks in the current file
   let filetypes = {}
   for line in getline(1, '$')
-    let ft = matchstr(line, '\(`\{3,}\|\~\{3,}\)\s*\zs[0-9A-Za-z_+-]*\ze.*')
+    let ft = matchstr(line, '^\s*\%(`\{3,}\|[~]\{3,}\)\s*\zs[0-9A-Za-z_+-]\+')
     if !empty(ft) && ft !~# '^\d*$' | let filetypes[ft] = 1 | endif
   endfor
   if !exists('b:aichat_known_filetypes')
@@ -41,8 +46,6 @@ function! s:MarkdownHighlightSources(force)
   endif
 
   " Now we're ready to actually highlight the code blocks.
-  let startgroup = 'aichatCodeStart'
-  let endgroup = 'aichatCodeEnd'
   for ft in keys(filetypes)
     if a:force || !has_key(b:aichat_known_filetypes, ft)
       if has_key(s:filetype_dict, ft)
@@ -57,11 +60,7 @@ function! s:MarkdownHighlightSources(force)
       else
         let include = '@' . toupper(filetype)
       endif
-      let command_backtick = 'syntax region %s matchgroup=%s start="^\s*`\{3,}\s*%s.*$" matchgroup=%s end="\s*`\{3,}\s*$" keepend contains=%s'
-      let command_tilde    = 'syntax region %s matchgroup=%s start="^\s*\~\{3,}\s*%s.*$" matchgroup=%s end="\s*\~\{3,}\s*$" keepend contains=%s'
-      execute printf(command_backtick, group, startgroup, ft, endgroup, include)
-      execute printf(command_tilde,    group, startgroup, ft, endgroup, include)
-      execute printf('syntax cluster aichatNonListItem add=%s', group)
+      call coc_ai#DefineCodeFence(group, ft, include)
 
       let b:aichat_known_filetypes[ft] = 1
     endif
@@ -93,17 +92,30 @@ function! s:SyntaxInclude(filetype)
     unlet b:current_syntax
   endif
   try
+    if a:filetype ==# 'json'
+      if exists('g:vim_json_conceal')
+        let saved_json_conceal = g:vim_json_conceal
+      endif
+      let g:vim_json_conceal = 0
+    endif
     execute 'syntax include' grouplistname 'syntax/' . a:filetype . '.vim'
     execute 'syntax include' grouplistname 'after/syntax/' . a:filetype . '.vim'
   catch /E484/
     " Ignore missing scripts
+  finally
+    if a:filetype ==# 'json'
+      if exists('saved_json_conceal')
+        let g:vim_json_conceal = saved_json_conceal
+      else
+        unlet g:vim_json_conceal
+      endif
+    endif
+    if exists('syntax_save')
+      let b:current_syntax = syntax_save
+    else
+      unlet! b:current_syntax
+    endif
   endtry
-  " Restore the name of the current syntax
-  if exists('syntax_save')
-    let b:current_syntax = syntax_save
-  elseif exists('b:current_syntax')
-    unlet b:current_syntax
-  endif
   return grouplistname
 endfunction
 

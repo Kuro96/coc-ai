@@ -130,6 +130,18 @@ NOTE:
 - `/role` can be specified multiple times, and the latter configuration will
  override the former.
 
+### Chat display
+
+User and assistant messages display Markdown headings, bold, italic, inline
+code, and `==highlighted text==`. Insert mode reveals the markup on the current
+line; Visual mode reveals it in the selection. Copying text preserves the
+original Markdown. To show all markup in the chat window, use
+`:setlocal conceallevel=0`.
+
+AIChat skips Markdown formatting inside inline code and fenced code blocks.
+A language tag selects the block's own syntax highlighting. Chat examples
+using the built-in JSON syntax keep the quotes around keys and strings.
+
 ### Examples
 
 ```viml

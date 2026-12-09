@@ -1,5 +1,18 @@
 let s:role_list = []
 
+function! coc_ai#DefineCodeFence(group, language, contains) abort
+  let language = empty(a:language) ? '' : a:language . '[0-9A-Za-z_+-]\@!'
+  for marker in ['`', '[~]']
+    " A closing fence uses the opening character, at least as many times.
+    let info = marker ==# '`' ? '[^`]*' : '.*'
+    let start = '^\s*\z(' . marker . '\{3,}\)' . marker . '\@!\s*' . language . info . '$'
+    let end = '^\s*\z1' . marker . '*\s*$'
+    execute 'syntax region' a:group 'matchgroup=aichatCodeStart start=/' . start . '/'
+          \ 'matchgroup=aichatCodeEnd end=/' . end . '/ keepend contains=' . a:contains
+  endfor
+  execute 'syntax cluster aichatCodeBlocks add=' . a:group
+endfunction
+
 function! s:GetSelectionOrRange(is_selection, is_range, ...)
   if a:is_selection
     return s:GetVisualSelection()
