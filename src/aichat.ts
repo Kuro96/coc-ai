@@ -294,7 +294,7 @@ export class AIChat implements Task, Disposable {
     }
 
     if (prompt) messages.push({ role: 'user', content: prompt });
-    if (messages[messages.length - 1].role !== 'user') {
+    if (messages[messages.length - 1]?.role !== 'user') {
       window.showInformationMessage(
         'No new incoming user message found, skipped.',
       );
