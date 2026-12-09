@@ -233,7 +233,7 @@ export class AIChat implements Task, Disposable {
       title = title.trim().replace(/["']/g, '').replace(/\n/g, ' ');
       if (title) {
         const newName = `>>> AI chat: ${title}`;
-        await nvim.command(`keepalt file ${newName.replace(/\s/g, '\\ ')}`);
+        await nvim.createBuffer(this.bufnr).setName(newName);
         this.name = newName;
       }
     } catch (e) {
