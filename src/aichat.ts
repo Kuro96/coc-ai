@@ -554,19 +554,10 @@ export class AIChat implements Task, Disposable {
           await nvim.command('setlocal bufhidden=wipe');
         }
       }
-      if (this.#codeSyntaxEnabled) {
-        await nvim.call('setbufvar', [
-          this.bufnr,
-          'coc_ai_chat_syntax_enabled',
-          1,
-        ]);
-      } else {
-        await nvim.call('setbufvar', [
-          this.bufnr,
-          'coc_ai_chat_syntax_enabled',
-          0,
-        ]);
-      }
+      await nvim.createBuffer(this.bufnr).setVar(
+        'coc_ai_chat_syntax_enabled',
+        this.#codeSyntaxEnabled ? 1 : 0,
+      );
 
       if (await nvim.call('exists', ['+winbar'])) {
         await nvim.command(
