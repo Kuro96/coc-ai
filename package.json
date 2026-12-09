@@ -439,7 +439,7 @@
   },
   "dependencies": {
     "@iarna/toml": "^2.2.5",
-    "axios": "^1.8.1",
+    "axios": "^1.22.0",
     "fast-glob": "^3.3.2",
     "http-proxy-agent": "^7.0.2",
     "https-proxy-agent": "^7.0.6",

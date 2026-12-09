@@ -35,6 +35,15 @@ function expandHome(filePath: string) {
   return filePath.replace(/^~/, os.homedir());
 }
 
+function proxyOptions(proxy?: string) {
+  if (!proxy) return {};
+  return {
+    proxy: false as const,
+    httpAgent: new HttpProxyAgent(proxy),
+    httpsAgent: new HttpsProxyAgent(proxy),
+  };
+}
+
 function needsDeepSeekReasoningEffortMapping(config: IEngineConfig) {
   if (isOpenAICodex(config)) return false;
   return (
@@ -253,12 +262,6 @@ export class Engine {
   }
 
   async #refreshOAuthToken(token: IOpenAICodexToken) {
-    const httpAgent = this.config.proxy
-      ? new HttpProxyAgent(this.config.proxy)
-      : null;
-    const httpsAgent = this.config.proxy
-      ? new HttpsProxyAgent(this.config.proxy)
-      : null;
     let response: AxiosResponse<{
       id_token?: string;
       access_token?: string;
@@ -275,8 +278,7 @@ export class Engine {
           client_id: OPENAI_CODEX_CLIENT_ID,
         }),
         headers: { 'Content-Type': 'application/json' },
-        httpAgent,
-        httpsAgent,
+        ...proxyOptions(this.config.proxy),
         timeout: this.config.requestTimeout * 1000,
       });
     } catch (error) {
@@ -367,12 +369,6 @@ export class Engine {
     const headers = await this.#headers();
     const isCodex = isOpenAICodex(this.config);
     const body = JSON.stringify(isCodex ? buildCodexRequest(data) : data);
-    const httpAgent = this.config.proxy
-      ? new HttpProxyAgent(this.config.proxy)
-      : null;
-    const httpsAgent = this.config.proxy
-      ? new HttpsProxyAgent(this.config.proxy)
-      : null;
 
     if (!this.controller.signal.aborted) this.controller.abort();
     this.controller = new AbortController();
@@ -387,8 +383,7 @@ export class Engine {
         url: isCodex ? OPENAI_CODEX_ENDPOINT : this.config.endpointUrl,
         data: body,
         headers,
-        httpAgent,
-        httpsAgent,
+        ...proxyOptions(this.config.proxy),
         signal: this.controller.signal,
         timeout: this.config.requestTimeout * 1000,
         responseType: isCodex || data.stream ? 'stream' : 'json',
